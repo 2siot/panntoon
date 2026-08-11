@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KAIJA_TOON 관리자 콘솔 (로컬)</title>
+<style>
+  :root {
+    --bg: #E7E3D6; --bg-elevated: #F1EEE3; --bg-sunken: #DEDACB;
+    --ink: #1C1E22; --ink-soft: #5B5E64; --ink-faint: #85888F;
+    --line: rgba(28,30,34,0.14); --line-strong: rgba(28,30,34,0.28);
+    --accent-blue: #2E7DA8; --accent-blue-wash: rgba(46,125,168,0.12);
+    --accent-red: #B8402C; --good: #4E8C6E; --warn: #C48A2E;
+    --shadow: 0 1px 2px rgba(28,30,34,0.06), 0 6px 16px -8px rgba(28,30,34,0.18);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-variant-numeric: tabular-nums; }
+  button, select, textarea { font-family: inherit; }
+
+  .app { max-width: 1280px; margin: 0 auto; padding: 20px 20px 70px; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; border: 1px solid var(--line-strong); background: var(--bg-elevated); border-radius: 4px; padding: 14px 18px; margin-bottom: 14px; flex-wrap: wrap; }
+  .title-block { display: flex; flex-direction: column; gap: 3px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: 0.13em; font-size: 10.5px; font-weight: 700; color: var(--accent-blue); }
+  .topbar h1 { font-size: 18px; font-weight: 800; margin: 0; letter-spacing: -0.01em; }
+  .story-name { font-size: 12.5px; color: var(--ink-soft); display: flex; align-items: center; gap: 6px; }
+  .title-input {
+    font-family: inherit; font-size: 12.5px; color: var(--ink); background: transparent;
+    border: none; border-bottom: 1px dashed var(--line-strong); padding: 1px 2px; min-width: 260px;
+  }
+  .title-input:focus { outline: none; border-bottom: 1px solid var(--accent-blue); }
+  .title-input::placeholder { color: var(--ink-faint); }
+  .pill { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line-strong); }
+  .pill.status-draft { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 12%, transparent); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+  .btn { border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); font-size: 12.5px; font-weight: 600; padding: 8px 14px; border-radius: 4px; cursor: pointer; }
+  .btn:hover { border-color: var(--accent-blue); color: var(--accent-blue); }
+  .btn.primary { background: var(--accent-blue); border-color: var(--accent-blue); color: #fff; }
+  .btn.primary:hover { opacity: 0.9; color: #fff; }
+  .btn:focus-visible, select:focus-visible, textarea:focus-visible, .seg button:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 2px; }
+
+  .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+  .stat { flex: 1; min-width: 130px; border: 1px solid var(--line); background: var(--bg-elevated); border-radius: 4px; padding: 10px 14px; }
+  .stat .num { font-size: 20px; font-weight: 800; font-family: "SFMono-Regular", Consolas, monospace; }
+  .stat .label { font-size: 11px; color: var(--ink-faint); margin-top: 1px; }
+
+  .layout { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 16px; align-items: start; }
+  @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+
+  .panel { border: 1px solid var(--line-strong); background: var(--bg-elevated); border-radius: 4px; overflow: hidden; }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; border-bottom: 1px solid var(--line); font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--ink-faint); font-weight: 700; }
+
+  .table-wrap { overflow-x: auto; }
+  table.cuts { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 640px; }
+  table.cuts th { text-align: left; font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-faint); padding: 8px 10px; border-bottom: 1px solid var(--line-strong); white-space: nowrap; }
+  table.cuts td { padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; white-space: nowrap; }
+  table.cuts td.dialogue-cell { white-space: pre-line; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+  table.cuts tr { cursor: pointer; }
+  table.cuts tr:hover td { background: var(--accent-blue-wash); }
+  table.cuts tr.active td { background: var(--accent-blue-wash); border-bottom-color: var(--accent-blue); }
+  table.cuts tr.active td:first-child { box-shadow: inset 3px 0 0 var(--accent-blue); }
+  .chip { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; }
+  .chip .swatch { width: 9px; height: 9px; border-radius: 3px; flex: none; }
+  .del-btn { border: none; background: none; color: var(--ink-faint); cursor: pointer; font-size: 13px; padding: 2px 6px; border-radius: 3px; }
+  .del-btn:hover { color: var(--accent-red); background: color-mix(in srgb, var(--accent-red) 12%, transparent); }
+  .table-foot { padding: 10px 14px; border-top: 1px solid var(--line); }
+
+  .editor { padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .field label { display: block; font-size: 11px; font-weight: 700; color: var(--ink-faint); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 5px; }
+  .field select, .field textarea { width: 100%; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink); border-radius: 4px; padding: 8px 9px; font-size: 13px; }
+  .field textarea { min-height: 64px; resize: vertical; line-height: 1.55; }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .readonly-field { display: flex; align-items: center; gap: 7px; border: 1px dashed var(--line-strong); background: var(--bg-sunken); color: var(--ink-soft); border-radius: 4px; padding: 8px 9px; font-size: 12.5px; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { flex: 1; border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink-soft); padding: 8px 6px; border-radius: 4px; font-size: 12px; font-weight: 600; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .seg button .k { font-size: 9.5px; color: var(--ink-faint); }
+  .seg button.active { border-color: var(--accent-blue); color: var(--accent-blue); background: var(--accent-blue-wash); }
+  .seg button.active .k { color: var(--accent-blue); }
+
+  .preview-canvas { margin: 14px; border-radius: 6px; overflow: hidden; border: 1px solid var(--line-strong); aspect-ratio: 4 / 3; position: relative; display: flex; align-items: flex-end; background: var(--bg-sunken); }
+  .preview-canvas .bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; transition: object-position 0.35s ease; }
+  .preview-canvas .avatar-img { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); height: 96%; z-index: 1; filter: drop-shadow(0 10px 18px rgba(0,0,0,0.28)); }
+  .preview-canvas .scene-tag { position: absolute; top: 10px; left: 10px; font-size: 10px; padding: 3px 7px; border-radius: 4px; background: rgba(0,0,0,0.35); color: #fff; letter-spacing: 0.02em; z-index: 2; }
+  .bubble-wrap { position: relative; width: 100%; padding: 14px; z-index: 2; }
+  .bubble { background: var(--bg-elevated); border: 1px solid var(--line-strong); border-radius: 10px; padding: 10px 12px; box-shadow: var(--shadow); font-size: 13px; line-height: 1.5; max-width: 92%; white-space: pre-line; }
+  .bubble.basic { border-bottom-left-radius: 2px; }
+  .bubble.thought { border-radius: 16px; border-style: dashed; font-style: italic; background: color-mix(in srgb, var(--bg-elevated) 88%, var(--accent-blue) 12%); }
+  .bubble.narration { border-radius: 3px; background: var(--bg-sunken); font-size: 12.5px; color: var(--ink-soft); max-width: 100%; border-style: solid; }
+  .bubble .speaker-row { display: flex; align-items: center; gap: 6px; margin-bottom: 3px; }
+  .bubble .speaker-name { font-size: 11px; font-weight: 700; color: var(--accent-blue); }
+  .bubble .bubble-kind { font-size: 9.5px; color: var(--ink-faint); }
+  .bubble .play { margin-left: auto; color: var(--ink-faint); font-size: 12px; }
+
+  .pv-impact-scrim { position: absolute; inset: 0; z-index: 1; background: rgba(10,8,6,0.62); }
+  .pv-impact-burst { position: absolute; top: 50%; left: 50%; width: 62%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 2; display: flex; align-items: center; justify-content: center; }
+  .pv-impact-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .pv-impact-svg polygon { fill: #fff; stroke: #1A1512; stroke-width: 4; stroke-linejoin: round; filter: drop-shadow(0 6px 14px rgba(0,0,0,0.4)); }
+  .pv-impact-text {
+    position: relative; z-index: 1; max-width: 64%; text-align: center; font-weight: 900; color: #17120F;
+    font-size: clamp(13px, 3.4vw, 18px); line-height: 1.2; word-break: keep-all; overflow-wrap: break-word;
+    white-space: pre-line; transform: rotate(-3deg);
+  }
+
+  .preview-meta { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 14px 14px; }
+  .tag { font-size: 10.5px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--ink-soft); }
+
+  .json-strip { border-top: 1px solid var(--line); padding: 10px 14px; }
+  .json-strip summary { cursor: pointer; list-style: none; font-size: 11px; color: var(--ink-faint); display: flex; align-items: center; gap: 6px; }
+  .json-strip summary::-webkit-details-marker { display: none; }
+  .json-strip pre { margin: 8px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--ink-soft); white-space: pre-wrap; word-break: break-word; }
+  .json-strip .k { color: var(--accent-blue); } .json-strip .v { color: var(--accent-red); }
+
+  .footnote { margin-top: 16px; font-size: 11.5px; color: var(--ink-faint); line-height: 1.6; }
+  .footnote code { color: var(--accent-red); }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(12px); opacity: 0; pointer-events: none; background: var(--ink); color: var(--bg-elevated); font-size: 12.5px; padding: 8px 16px; border-radius: 999px; transition: opacity 0.2s, transform 0.2s; z-index: 10; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="title-block">
+      <span class="eyebrow">KAIJA_TOON · Admin Console (local)</span>
+      <h1>ID 매핑 및 오디오 제어판</h1>
+      <span class="story-name">
+        <span class="mono" id="storyIdLabel">story_id: —</span>
+        <input type="text" id="storyTitleInput" class="title-input" placeholder="툰 제목을 입력하세요" />
+      </span>
+    </div>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      <span class="pill status-draft"><span class="dot"></span>검수 대기</span>
+      <button class="btn" id="saveBtn">서버에 저장</button>
+      <button class="btn" id="exportBtn">JSON 복사</button>
+      <button class="btn primary" id="approveBtn">승인 · 렌더 큐 전송</button>
+    </div>
+  </header>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="layout">
+    <section class="panel">
+      <div class="panel-head"><span>컷 데이터 시트</span><span id="cutCountLabel" class="mono"></span></div>
+      <div class="table-wrap">
+        <table class="cuts">
+          <thead><tr><th>컷</th><th>배경 ID</th><th>구도</th><th>화자 ID</th><th>감정 ID</th><th>말풍선</th><th>TTS</th><th>대사</th><th></th></tr></thead>
+          <tbody id="cutsTbody"></tbody>
+        </table>
+      </div>
+      <div class="table-foot"><button class="btn" id="addCutBtn">+ 컷 추가</button></div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span>선택 컷 편집기</span><span id="editingLabel" class="mono"></span></div>
+      <div class="editor">
+        <div class="field"><label>배경 ID (BG_ID)</label><select id="f-bg"></select></div>
+        <div class="field">
+          <label>배경 구도 (BG_CROP_ID) · 가로 이미지의 좌/중/우 크롭</label>
+          <div class="seg" id="f-crop">
+            <button data-v="CROP_LEFT">좌측<span class="k">CROP_LEFT</span></button>
+            <button data-v="CROP_CENTER">중앙<span class="k">CROP_CENTER</span></button>
+            <button data-v="CROP_RIGHT">우측<span class="k">CROP_RIGHT</span></button>
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>화자 캐릭터 ID (CHAR_ID)</label><select id="f-char"></select></div>
+          <div class="field"><label>감정 ID (EMO_ID)</label><select id="f-emo"></select></div>
+        </div>
+        <div class="field-row">
+          <div class="field"><label>앵글 ID (ANGLE_ID)</label><div class="readonly-field mono">🔒 ANGLE_FIXED · 고정값</div></div>
+          <div class="field"><label>TTS 보이스 ID</label><div class="readonly-field mono" id="f-tts">🔒 —</div></div>
+        </div>
+        <div class="field">
+          <label>말풍선 ID (BUBBLE_ID)</label>
+          <div class="seg" id="f-bubble">
+            <button data-v="BB01_BASIC">일반<span class="k">BB01</span></button>
+            <button data-v="BB02_THOUGHT">속마음<span class="k">BB02</span></button>
+            <button data-v="BB03_NARRATION">나레이션<span class="k">BB03</span></button>
+            <button data-v="BB04_IMPACT">효과음<span class="k">BB04</span></button>
+          </div>
+        </div>
+        <div class="field"><label>대화 구좌 텍스트 (Dialogue)</label><textarea id="f-dialogue"></textarea></div>
+      </div>
+
+      <div class="panel-head" style="border-top:1px solid var(--line);"><span>자동 렌더링 아웃풋 프리뷰</span></div>
+      <div class="preview-canvas" id="previewCanvas">
+        <img class="bg-img" id="pv-bg" alt="" />
+        <span class="scene-tag mono" id="pv-scenetag"></span>
+        <img class="avatar-img" id="pv-avatar" alt="" />
+        <div class="bubble-wrap" id="pv-bubble-wrap">
+          <div class="bubble" id="pv-bubble">
+            <div class="speaker-row">
+              <span class="speaker-name" id="pv-speaker"></span>
+              <span class="bubble-kind" id="pv-bubblekind"></span>
+              <span class="play" id="pv-play">▶</span>
+            </div>
+            <div id="pv-text"></div>
+          </div>
+        </div>
+        <div class="pv-impact-scrim" id="pv-impact-scrim" hidden></div>
+        <div class="pv-impact-burst" id="pv-impact-burst" hidden>
+          <svg class="pv-impact-svg" viewBox="0 0 200 200"><polygon id="pv-impact-polygon" points="" /></svg>
+          <div class="pv-impact-text" id="pv-impact-text"></div>
+        </div>
+      </div>
+      <div class="preview-meta" id="previewMeta"></div>
+
+      <details class="json-strip"><summary>▸ 이 컷의 JSON</summary><pre class="mono" id="cutJsonPre"></pre></details>
+    </section>
+  </div>
+
+  <p class="footnote">
+    모든 ID 필드는 <code>kaija-toon-asset-id</code> 스킬의 닫힌 집합에서만 선택할 수 있도록 드롭다운/세그먼트로 제한했습니다.
+    TTS_ID는 CHAR_ID에서 자동 파생되어 별도로 편집할 수 없습니다. 이미지는 <code>public/assets</code>의 더미 PNG이며,
+    같은 파일명으로 교체하면 바로 반영됩니다.
+  </p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="/shared/meta.js"></script>
+<script>
+(function () {
+  var M = window.KAIJA_META;
+  var CHAR = M.CHAR, EMO = M.EMO, BG = M.BG, BUBBLE = M.BUBBLE, BG_CROP = M.BG_CROP, CAT_COLOR = M.CAT_COLOR;
+
+  function burstPoints(spikes, outerR, innerR, cx, cy) {
+    var pts = [];
+    var step = Math.PI / spikes;
+    for (var i = 0; i < spikes * 2; i++) {
+      var r = i % 2 === 0 ? outerR : innerR;
+      var angle = i * step - Math.PI / 2;
+      pts.push((cx + r * Math.cos(angle)).toFixed(1) + "," + (cy + r * Math.sin(angle)).toFixed(1));
+    }
+    return pts.join(" ");
+  }
+  var BURST_POINTS = burstPoints(11, 96, 54, 100, 100);
+  var cuts = [];
+  var story = { story_id: "", title: "" };
+  var selected = 0;
+
+  function toast(msg) {
+    var t = document.getElementById("toast");
+    t.textContent = msg; t.classList.add("show");
+    setTimeout(function () { t.classList.remove("show"); }, 1500);
+  }
+
+  function renumber() { cuts.forEach(function (c, i) { c.cut_no = "#" + String(i + 1).padStart(2, "0"); }); }
+  function blankCut() { return { cut_no: "#00", bg_id: "BG01", char_id: "CH01", angle_id: M.ANGLE_ID, bg_crop_id: "CROP_CENTER", emo_id: "E00_DEFAULT", tts_id: CHAR.CH01.tts, bubble_id: "BB01_BASIC", dialogue: "" }; }
+
+  function renderStats() {
+    var chars = new Set(cuts.map(function (c) { return c.char_id; }));
+    var bgs = new Set(cuts.map(function (c) { return c.bg_id; }));
+    document.getElementById("stats").innerHTML = [
+      ["총 컷 수", cuts.length], ["등장 캐릭터", chars.size], ["사용 배경", bgs.size],
+      ["일반/속마음/나레이션", cuts.filter(function(c){return c.bubble_id==="BB01_BASIC"}).length + " / " + cuts.filter(function(c){return c.bubble_id==="BB02_THOUGHT"}).length + " / " + cuts.filter(function(c){return c.bubble_id==="BB03_NARRATION"}).length]
+    ].map(function (s) { return '<div class="stat"><div class="num mono">' + s[1] + '</div><div class="label">' + s[0] + '</div></div>'; }).join("");
+  }
+
+  function renderTable() {
+    var tbody = document.getElementById("cutsTbody");
+    tbody.innerHTML = "";
+    cuts.forEach(function (c, i) {
+      var ch = CHAR[c.char_id];
+      var tr = document.createElement("tr");
+      if (i === selected) tr.className = "active";
+      tr.innerHTML =
+        '<td class="mono">' + c.cut_no + '</td><td class="mono">' + c.bg_id + '</td>' +
+        '<td>' + BG_CROP[c.bg_crop_id || "CROP_CENTER"].name + '</td>' +
+        '<td><span class="chip"><span class="swatch" style="background:' + colorForChar(c.char_id) + '"></span>' + ch.name + '</span></td>' +
+        '<td>' + EMO[c.emo_id] + '</td><td>' + BUBBLE[c.bubble_id] + '</td><td class="mono">' + c.tts_id + '</td>' +
+        '<td class="dialogue-cell">' + c.dialogue + '</td><td><button class="del-btn" data-i="' + i + '" title="컷 삭제">✕</button></td>';
+      tr.addEventListener("click", function (e) { if (e.target.classList.contains("del-btn")) return; selected = i; renderAll(); });
+      tbody.appendChild(tr);
+    });
+    tbody.querySelectorAll(".del-btn").forEach(function (btn) {
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var i = Number(btn.dataset.i);
+        cuts.splice(i, 1);
+        if (cuts.length === 0) cuts.push(blankCut());
+        renumber();
+        selected = Math.max(0, Math.min(selected, cuts.length - 1));
+        renderAll();
+      });
+    });
+    document.getElementById("cutCountLabel").textContent = cuts.length + " CUTS";
+  }
+
+  var CHAR_SWATCH = {
+    CH01: "#5C90BC", CH02: "#DB7B98", CH03: "#C87C5C", CH04: "#9BAE68", CH05: "#8B76BC",
+    CH06: "#C9A268", CH07: "#6BA1A8", CH08: "#94806A", CH09: "#6EA787"
+  };
+  function colorForChar(id) { return CHAR_SWATCH[id] || "#888"; }
+
+  function populateSelects() {
+    var bgSel = document.getElementById("f-bg");
+    var byCat = {};
+    Object.keys(BG).forEach(function (id) { (byCat[BG[id].cat] = byCat[BG[id].cat] || []).push(id); });
+    bgSel.innerHTML = Object.keys(byCat).map(function (cat) {
+      return '<optgroup label="' + cat + '">' + byCat[cat].map(function (id) { return '<option value="' + id + '">' + id + ' · ' + BG[id].name + '</option>'; }).join("") + '</optgroup>';
+    }).join("");
+    document.getElementById("f-char").innerHTML = Object.keys(CHAR).map(function (id) { return '<option value="' + id + '">' + id + ' · ' + CHAR[id].name + '</option>'; }).join("");
+    document.getElementById("f-emo").innerHTML = Object.keys(EMO).map(function (id) { return '<option value="' + id + '">' + id + ' · ' + EMO[id] + '</option>'; }).join("");
+  }
+
+  function renderEditor() {
+    var c = cuts[selected];
+    document.getElementById("editingLabel").textContent = c.cut_no;
+    document.getElementById("f-bg").value = c.bg_id;
+    document.getElementById("f-char").value = c.char_id;
+    document.getElementById("f-emo").value = c.emo_id;
+    document.getElementById("f-dialogue").value = c.dialogue;
+    document.getElementById("f-tts").innerHTML = "🔒 " + c.tts_id;
+    document.querySelectorAll("#f-bubble button").forEach(function (b) { b.classList.toggle("active", b.dataset.v === c.bubble_id); });
+    document.querySelectorAll("#f-crop button").forEach(function (b) { b.classList.toggle("active", b.dataset.v === (c.bg_crop_id || "CROP_CENTER")); });
+  }
+
+  function renderJson(obj, indent) {
+    var pad = "  ".repeat(indent);
+    var lines = Object.keys(obj).map(function (k) { return pad + '<span class="k">"' + k + '"</span>: <span class="v">"' + String(obj[k]).replace(/</g, "&lt;") + '"</span>'; });
+    return "{\n" + lines.join(",\n") + "\n" + "  ".repeat(indent - 1) + "}";
+  }
+
+  function renderPreview() {
+    var c = cuts[selected];
+    var ch = CHAR[c.char_id], bg = BG[c.bg_id];
+    var crop = BG_CROP[c.bg_crop_id || "CROP_CENTER"];
+    document.getElementById("pv-bg").src = M.bgAssetPath(c.bg_id);
+    document.getElementById("pv-bg").style.objectPosition = crop.position;
+    document.getElementById("pv-scenetag").textContent = c.bg_id + " · " + bg.name + " · " + crop.name;
+    var av = document.getElementById("pv-avatar");
+    av.src = M.charAssetPath(c.char_id, c.emo_id);
+    av.style.display = c.bubble_id === "BB03_NARRATION" ? "none" : "block";
+
+    var isImpact = c.bubble_id === "BB04_IMPACT";
+    document.getElementById("pv-bubble-wrap").hidden = isImpact;
+    document.getElementById("pv-impact-scrim").hidden = !isImpact;
+    document.getElementById("pv-impact-burst").hidden = !isImpact;
+    if (isImpact) {
+      document.getElementById("pv-impact-polygon").setAttribute("points", BURST_POINTS);
+      document.getElementById("pv-impact-text").textContent = c.dialogue || "쾅!!";
+    } else {
+      var bubble = document.getElementById("pv-bubble");
+      bubble.className = "bubble " + (c.bubble_id === "BB01_BASIC" ? "basic" : c.bubble_id === "BB02_THOUGHT" ? "thought" : "narration");
+      document.getElementById("pv-speaker").textContent = ch.name;
+      document.getElementById("pv-speaker").style.display = c.bubble_id === "BB03_NARRATION" ? "none" : "inline";
+      document.getElementById("pv-bubblekind").textContent = BUBBLE[c.bubble_id];
+      document.getElementById("pv-text").textContent = c.dialogue || "(대사 없음)";
+    }
+
+    document.getElementById("previewMeta").innerHTML =
+      '<span class="tag">' + EMO[c.emo_id] + ' · ' + c.emo_id + '</span><span class="tag mono">' + c.tts_id + '</span><span class="tag mono">' + c.angle_id + '</span>';
+    document.getElementById("cutJsonPre").innerHTML = renderJson(c, 1);
+  }
+
+  function renderAll() { renderTable(); renderEditor(); renderPreview(); renderStats(); }
+
+  document.getElementById("f-bg").addEventListener("change", function (e) { cuts[selected].bg_id = e.target.value; renderTable(); renderPreview(); renderStats(); });
+  document.getElementById("f-emo").addEventListener("change", function (e) { cuts[selected].emo_id = e.target.value; renderTable(); renderPreview(); });
+  document.getElementById("f-char").addEventListener("change", function (e) {
+    cuts[selected].char_id = e.target.value; cuts[selected].tts_id = CHAR[e.target.value].tts;
+    renderTable(); renderEditor(); renderPreview(); renderStats();
+  });
+  document.getElementById("f-dialogue").addEventListener("input", function (e) { cuts[selected].dialogue = e.target.value; renderTable(); renderPreview(); });
+  document.querySelectorAll("#f-bubble button").forEach(function (b) {
+    b.addEventListener("click", function () { cuts[selected].bubble_id = b.dataset.v; renderTable(); renderEditor(); renderPreview(); renderStats(); });
+  });
+  document.querySelectorAll("#f-crop button").forEach(function (b) {
+    b.addEventListener("click", function () { cuts[selected].bg_crop_id = b.dataset.v; renderTable(); renderEditor(); renderPreview(); });
+  });
+  document.getElementById("addCutBtn").addEventListener("click", function () { cuts.push(blankCut()); renumber(); selected = cuts.length - 1; renderAll(); });
+  document.getElementById("exportBtn").addEventListener("click", function () {
+    navigator.clipboard && navigator.clipboard.writeText(JSON.stringify(cuts, null, 2));
+    toast("클립보드에 복사됨");
+  });
+  document.getElementById("saveBtn").addEventListener("click", function () {
+    story.title = document.getElementById("storyTitleInput").value;
+    Promise.all([
+      fetch("/api/cuts", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuts) }),
+      fetch("/api/story", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(story) })
+    ]).then(function (rs) { if (rs.some(function (r) { return !r.ok; })) throw new Error("save failed"); toast("저장됨 (cuts.json, story.json)"); })
+      .catch(function () { toast("저장 실패 — 서버 로그 확인"); });
+  });
+  document.getElementById("approveBtn").addEventListener("click", function () {
+    var pill = document.querySelector(".pill.status-draft");
+    pill.innerHTML = '<span class="dot"></span>렌더 큐 전송됨';
+    pill.style.color = "var(--good)"; pill.style.borderColor = "color-mix(in srgb, var(--good) 45%, transparent)"; pill.style.background = "color-mix(in srgb, var(--good) 12%, transparent)";
+  });
+
+  populateSelects();
+  fetch("/api/cuts").then(function (r) { return r.json(); }).then(function (data) {
+    cuts = data.length ? data : [blankCut()];
+    renderAll();
+  }).catch(function () {
+    cuts = [blankCut()];
+    renderAll();
+    toast("서버 연결 실패 — node server.js 로 실행했는지 확인하세요");
+  });
+  fetch("/api/story").then(function (r) { return r.json(); }).then(function (data) {
+    story = data;
+    document.getElementById("storyIdLabel").textContent = "story_id: " + (story.story_id || "—");
+    document.getElementById("storyTitleInput").value = story.title || "";
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

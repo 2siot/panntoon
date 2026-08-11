@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>PANN_TOON 모바일 뷰어 (로컬)</title>
+<style>
+  :root { --stage: #F1EAE0; --ink-outer: #3A322B; }
+  :root { --ink: #2C231D; --ink-soft: #6E6058; --accent: #E8734F; --accent-soft: #F0A98A; --bubble: #FFFFFF; --bubble-narration: rgba(44,35,29,0.82); }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    background: var(--stage); color: var(--ink-outer);
+    font-family: Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased; overflow-x: hidden;
+    display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 30px 16px;
+  }
+  .mono { font-family: "SFMono-Regular", Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+  .stage-label { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-outer); opacity: 0.55; display: flex; align-items: center; gap: 6px; }
+  .stage-label .swatch { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+
+  .device { width: 380px; height: 760px; max-height: 88vh; position: relative; }
+  .screen { width: 100%; height: 100%; border-radius: 28px; overflow: hidden; position: relative; box-shadow: 0 24px 60px -18px rgba(58,50,43,0.35), 0 0 0 1.5px rgba(255,255,255,0.55) inset; background: #fff; }
+
+  @media (max-width: 480px) {
+    body { padding: 12px; min-height: 100dvh; align-items: center; }
+    .stage-label { display: none; }
+    .device { width: 100%; height: calc(100dvh - 24px); max-height: none; }
+    .screen { border-radius: 24px; }
+  }
+
+  .cut-bg { position: absolute; inset: 0; overflow: hidden; }
+  .cut-bg img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; filter: blur(0); transition: filter 0.3s ease, transform 0.3s ease, object-position 0.1s ease; }
+  .cut-bg.narration img { filter: blur(3px); transform: scale(1.04); }
+  @media (prefers-reduced-motion: reduce) { .cut-bg img { transition: none; } }
+  .cut-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 0.28s ease; display: flex; flex-direction: column; }
+  .cut-layer.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .cut-layer { transition: none; } }
+
+  .chrome-hidden { opacity: 0; pointer-events: none; }
+
+  .title-slide { position: absolute; inset: 0; z-index: 3; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.35s ease; }
+  .title-slide.on { opacity: 1; }
+  @media (prefers-reduced-motion: reduce) { .title-slide { transition: none; } }
+  .title-slide-bg { position: absolute; inset: 0; overflow: hidden; background: linear-gradient(160deg, #E8734F, #C0554C); }
+  .title-slide-bg img { width: 100%; height: 100%; object-fit: cover; filter: blur(12px) brightness(0.65) saturate(1.05); transform: scale(1.1); }
+  .title-slide-scrim { position: absolute; inset: 0; background: linear-gradient(190deg, rgba(30,22,18,0.25) 0%, rgba(30,22,18,0.8) 100%); }
+  .title-slide-content { position: relative; z-index: 1; text-align: center; padding: 0 34px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .title-eyebrow { font-size: 12px; letter-spacing: 0.34em; font-weight: 700; color: rgba(255,255,255,0.72); }
+  .title-slide-heading { margin: 0; font-size: 30px; line-height: 1.42; font-weight: 800; color: #fff; word-break: keep-all; overflow-wrap: break-word; text-wrap: balance; text-shadow: 0 8px 26px rgba(0,0,0,0.35); }
+  .title-slide-rule { width: 42px; height: 3px; border-radius: 2px; background: var(--accent); }
+  .title-slide-meta { font-size: 12px; color: rgba(255,255,255,0.68); letter-spacing: 0.04em; }
+  .title-slide-hint {
+    position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); z-index: 2;
+    font-size: 14px; font-weight: 700; color: #fff; background: rgba(255,255,255,0.16);
+    border: 1px solid rgba(255,255,255,0.4); padding: 7px 16px; border-radius: 999px;
+    animation: titleHintPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes titleHintPulse { 0%, 100% { opacity: 0.7; transform: translateX(-50%) translateY(0); } 50% { opacity: 1; transform: translateX(-50%) translateY(-3px); } }
+  @media (prefers-reduced-motion: reduce) { .title-slide-hint { animation: none; } }
+
+  .progress-row { position: absolute; top: 0; left: 0; right: 0; z-index: 6; display: flex; gap: 4px; padding: 14px 12px 0; }
+  .progress-seg { flex: 1; height: 3px; border-radius: 2px; background: rgba(255,255,255,0.45); overflow: hidden; }
+  .progress-seg .fill { height: 100%; width: 0%; background: #fff; }
+  .progress-seg.done .fill { width: 100%; }
+  .progress-seg.current .fill { width: var(--p, 0%); transition: width 0.05s linear; }
+
+  .top-meta { position: absolute; top: 24px; left: 12px; right: 12px; z-index: 6; display: flex; align-items: center; justify-content: space-between; }
+  .cut-counter { font-size: 11px; font-weight: 700; color: var(--ink); background: rgba(255,255,255,0.72); padding: 3px 9px; border-radius: 999px; }
+  .mute-btn { width: 28px; height: 28px; border-radius: 50%; border: none; background: rgba(255,255,255,0.72); color: var(--ink); font-size: 13px; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+
+  .nav-pill { position: absolute; top: 42px; z-index: 6; font-size: 11px; font-weight: 700; color: var(--ink); background: rgba(255,255,255,0.78); padding: 4px 10px; border-radius: 999px; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+  .nav-pill.show { opacity: 1; }
+  .nav-pill.prev { left: 12px; } .nav-pill.next { right: 12px; }
+
+  .tap-zone { position: absolute; top: 0; bottom: 0; width: 50%; z-index: 4; border: none; background: none; padding: 0; cursor: pointer; }
+  .tap-zone.left { left: 0; } .tap-zone.right { right: 0; }
+
+  .figure-img { position: absolute; left: 50%; bottom: 0%; transform: translateX(-50%); height: 65%; z-index: 2; filter: drop-shadow(0 18px 30px rgba(44,35,29,0.3)); }
+  .id-tag { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3; font-size: 10px; font-weight: 700; color: var(--ink); background: rgba(255,255,255,0.78); padding: 2px 9px; border-radius: 999px; white-space: nowrap; }
+  .scene-chip { position: absolute; top: 58px; left: 12px; font-size: 10.5px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,0.72); padding: 3px 9px; border-radius: 999px; letter-spacing: 0.01em; white-space: nowrap; z-index: 6; }
+
+  .bubble-dock { margin-bottom: auto; padding: 100px 12px 0 12px; z-index: 6; position: relative; }
+  @media (max-width: 480px) { .bubble-dock { padding-bottom: max(26px, env(safe-area-inset-bottom)); } }
+
+  .bubble { position: relative; background: var(--bubble); color: var(--ink); border-radius: 50%; padding: 40px 30px; box-shadow: 0 14px 30px -14px rgba(44,35,29,0.45); font-size: 20px; line-height: 1.6; word-break: keep-all; overflow-wrap: break-word; white-space: pre-line; border: 2px solid;}
+  /* .bubble::after { content: ''; position: absolute; bottom: -28px; left: 50%; transform: translateX(-50%); border-width: 30px 10px 0 10px; border-style: solid; border-color: #ffffff transparent transparent transparent;}*/
+  .bubble.basic {text-align: center;}
+  .bubble.thought { border-radius: 24px; font-style: italic; background: #FBF6EF; border: 1.5px dashed var(--accent-soft); }
+  .bubble.narration { background: var(--bubble-narration); color: #FBF3EA; font-size: 22px; border-radius: 0; text-align: center;}
+
+  .speaker-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .speaker-name { font-size: 12px; font-weight: 800; color: var(--accent); }
+  .bubble.narration .speaker-name { display: none; }
+  .emo-tag { font-size: 10px; color: var(--ink-soft); }
+  .bubble.narration .emo-tag { display: none; }
+  .bubble.narration .speaker-row { display: none; }
+
+  .impact-scrim { position: absolute; inset: 0; z-index: 3; background: rgba(10,8,6,0.82); }
+  .impact-burst { position: absolute; top: 50%; left: 50%; width: 82%; aspect-ratio: 1; transform: translate(-50%, -50%); z-index: 3; display: flex; align-items: center; justify-content: center; }
+  .impact-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .impact-svg polygon { fill: #fff; stroke: #1A1512; stroke-width: 2; stroke-linejoin: round; filter: drop-shadow(0 10px 22px rgba(0,0,0,0.45)); }
+  .impact-text {
+    position: relative; z-index: 1; max-width: 62%; text-align: center; font-weight: 900; color: #17120F;
+    font-size: clamp(24px, 8.5vw, 40px); line-height: 1.15; letter-spacing: -0.01em;
+    word-break: keep-all; overflow-wrap: break-word; white-space: pre-line; transform: rotate(-3deg);
+  }
+  @keyframes burstShake {
+    0% { transform: translate(-50%, -50%) rotate(0deg) scale(0.85); }
+    20% { transform: translate(calc(-50% - 6px), calc(-50% + 2px)) rotate(-8deg) scale(1.08); }
+    40% { transform: translate(calc(-50% + 5px), calc(-50% - 3px)) rotate(6deg) scale(0.98); }
+    60% { transform: translate(calc(-50% - 3px), calc(-50% + 2px)) rotate(-4deg) scale(1.03); }
+    80% { transform: translate(calc(-50% + 2px), -50%) rotate(2deg) scale(1); }
+    100% { transform: translate(-50%, -50%) rotate(0deg) scale(1); }
+  }
+  .cut-layer.on .impact-burst { animation: burstShake 0.25s ease-out; }
+  @media (prefers-reduced-motion: reduce) { .cut-layer.on .impact-burst { animation: none; } }
+
+  .legend-btn { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 6; font-size: 10px; font-weight: 600; color: var(--ink); background: rgba(255,255,255,0.7); padding: 3px 10px; border-radius: 999px; border: none; cursor: pointer; }
+  .legend-overlay { position: absolute; inset: 0; z-index: 20; background: rgba(255,250,244,0.96); color: var(--ink); display: flex; flex-direction: column; justify-content: center; padding: 26px; gap: 12px; }
+  .legend-overlay h3 { margin: 0 0 2px; font-size: 15px; }
+  .legend-overlay p { margin: 0; font-size: 12.5px; line-height: 1.6; color: var(--ink-soft); }
+  .legend-overlay .row { display: flex; gap: 8px; align-items: baseline; font-size: 12.5px; }
+  .legend-overlay .row b { min-width: 76px; color: var(--accent); }
+  .legend-overlay button { align-self: flex-start; margin-top: 8px; border: 1.5px solid var(--ink); background: var(--ink); color: #fff; padding: 6px 14px; border-radius: 999px; font-size: 12px; cursor: pointer; }
+
+  .loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--ink-soft); font-size: 13px; z-index: 30; background: #fff; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="stage-label"><span class="swatch"></span>PANN_TOON · 사용자 프론트 뷰 (모바일, 로컬)</div>
+
+<div class="device">
+  <div class="screen" id="screen">
+    <div class="loading" id="loading">불러오는 중…</div>
+    <div class="cut-bg" id="cutBg"><img id="cutBgImg" alt="" /></div>
+
+    <div class="progress-row" id="progressRow"></div>
+    <div class="top-meta" id="topMeta">
+      <span class="cut-counter mono" id="cutCounter"></span>
+      <button class="mute-btn" id="muteBtn" title="음소거">🔊</button>
+    </div>
+    <span class="nav-pill prev" id="pillPrev">← 이전 컷</span>
+    <span class="nav-pill next" id="pillNext">다음 컷 →</span>
+    
+
+    <div class="title-slide" id="titleSlide">
+      <div class="title-slide-bg"><img id="titleSlideBgImg" alt="" /></div>
+      <div class="title-slide-scrim"></div>
+      <div class="title-slide-content">
+        <span class="title-eyebrow">PANN TOON</span>
+        <h1 class="title-slide-heading" id="titleSlideHeading"></h1>
+        <div class="title-slide-rule"></div>
+        <span class="title-slide-meta" id="titleSlideMeta"></span>
+      </div>
+      <span class="title-slide-hint">탭하여 시작 →</span>
+    </div>
+
+    <div id="cutLayers"></div>
+    <button class="tap-zone left" id="zoneLeft" aria-label="이전 컷"></button>
+    <button class="tap-zone right" id="zoneRight" aria-label="다음 컷"></button>
+  </div>
+</div>
+
+<script src="/shared/meta.js"></script>
+<script>
+(function () {
+  var M = window.KAIJA_META;
+  var CHAR = M.CHAR, EMO = M.EMO, BG = M.BG, BG_CROP = M.BG_CROP;
+  var cuts = [];
+  var idx = -1, muted = false;
+  var layerEls = [];
+  var segs = [];
+
+  var cutLayers = document.getElementById("cutLayers");
+  var progressRow = document.getElementById("progressRow");
+
+  // Points for a jagged burst polygon (comic impact/SFX shape), computed rather than
+  // hand-typed so the spikes stay evenly spaced regardless of point count.
+  function burstPoints(spikes, outerR, innerR, cx, cy) {
+    var pts = [];
+    var step = Math.PI / spikes;
+    for (var i = 0; i < spikes * 2; i++) {
+      var r = i % 2 === 0 ? outerR : innerR;
+      var angle = i * step - Math.PI / 2;
+      pts.push((cx + r * Math.cos(angle)).toFixed(1) + "," + (cy + r * Math.sin(angle)).toFixed(1));
+    }
+    return pts.join(" ");
+  }
+  var BURST_POINTS = burstPoints(11, 96, 54, 100, 100);
+
+  function build() {
+    cutLayers.innerHTML = ""; progressRow.innerHTML = "";
+    layerEls = cuts.map(function (c, i) {
+      var ch = CHAR[c.char_id];
+      var div = document.createElement("div");
+      div.className = "cut-layer";
+      var isImpact = c.bubble_id === "BB04_IMPACT";
+      var bubbleClass = c.bubble_id === "BB01_BASIC" ? "basic" : c.bubble_id === "BB02_THOUGHT" ? "thought" : isImpact ? "impact" : "narration";
+      var figureHtml = c.bubble_id === "BB03_NARRATION" ? "" :
+        '<img class="figure-img" src="' + M.charAssetPath(c.char_id, c.emo_id) + '" alt="' + ch.name + '" />';
+      var bodyHtml = isImpact ?
+        '<div class="impact-scrim"></div><div class="impact-burst">' +
+          '<svg class="impact-svg" viewBox="0 0 200 200"><polygon points="' + BURST_POINTS + '" /></svg>' +
+          '<div class="impact-text">' + c.dialogue + '</div>' +
+        '</div>' :
+        '<div class="bubble-dock"><div class="bubble ' + bubbleClass + '">' +
+          '<div>' + c.dialogue + '</div>' +
+        '</div></div>';
+      div.innerHTML = figureHtml + bodyHtml;
+      cutLayers.appendChild(div);
+      return div;
+    });
+    segs = cuts.map(function () {
+      var seg = document.createElement("div");
+      seg.className = "progress-seg";
+      seg.innerHTML = '<div class="fill"></div>';
+      progressRow.appendChild(seg);
+      return seg;
+    });
+  }
+
+  function speak(cut) {
+    if (muted) return;
+    try {
+      window.speechSynthesis.cancel();
+      var u = new SpeechSynthesisUtterance(cut.dialogue);
+      u.lang = "ko-KR";
+      var ch = CHAR[cut.char_id];
+      u.pitch = ch.pitch; u.rate = ch.rate;
+      var voices = window.speechSynthesis.getVoices();
+      var kv = voices.find(function (v) { return v.lang === "ko-KR"; }) || voices.find(function (v) { return v.lang && v.lang.indexOf("ko") === 0; });
+      if (kv) u.voice = kv;
+      window.speechSynthesis.speak(u);
+    } catch (e) {}
+  }
+
+  function render(dir) {
+    var onTitle = idx === -1;
+    document.getElementById("titleSlide").classList.toggle("on", onTitle);
+    document.getElementById("topMeta").classList.toggle("chrome-hidden", onTitle);
+    document.getElementById("progressRow").classList.toggle("chrome-hidden", onTitle);
+
+    layerEls.forEach(function (el, i) { el.classList.toggle("on", !onTitle && i === idx); });
+    segs.forEach(function (seg, i) { seg.classList.toggle("done", i < idx); seg.classList.toggle("current", i === idx); });
+
+    if (onTitle) {
+      try { window.speechSynthesis.cancel(); } catch (e) {}
+    } else {
+      document.getElementById("cutCounter").textContent = (idx + 1) + " / " + cuts.length + " · " + cuts[idx].cut_no;
+      var bg = BG[cuts[idx].bg_id];
+      var cutBgImg = document.getElementById("cutBgImg");
+      cutBgImg.src = M.bgAssetPath(cuts[idx].bg_id);
+      cutBgImg.style.objectPosition = BG_CROP[cuts[idx].bg_crop_id || "CROP_CENTER"].position;
+      document.getElementById("cutBg").classList.toggle("narration", cuts[idx].bubble_id === "BB03_NARRATION");
+      speak(cuts[idx]);
+    }
+
+    if (dir) {
+      var pill = document.getElementById(dir === "next" ? "pillNext" : "pillPrev");
+      pill.classList.add("show");
+      setTimeout(function () { pill.classList.remove("show"); }, 420);
+    }
+  }
+
+  function go(delta, dir) {
+    var next = idx + delta;
+    if (next < -1 || next >= cuts.length) return;
+    idx = next; render(dir);
+  }
+
+  document.getElementById("zoneLeft").addEventListener("click", function () { go(-1, "prev"); });
+  document.getElementById("zoneRight").addEventListener("click", function () { go(1, "next"); });
+  document.addEventListener("keydown", function (e) { if (e.key === "ArrowRight") go(1, "next"); if (e.key === "ArrowLeft") go(-1, "prev"); });
+
+  var muteBtn = document.getElementById("muteBtn");
+  muteBtn.addEventListener("click", function () {
+    muted = !muted; muteBtn.textContent = muted ? "🔇" : "🔊";
+    if (muted) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  });
+
+
+  Promise.all([
+    fetch("/api/cuts").then(function (r) { return r.json(); }),
+    fetch("/api/story").then(function (r) { return r.json(); }).catch(function () { return {}; })
+  ]).then(function (results) {
+    cuts = results[0];
+    var story = results[1] || {};
+    document.getElementById("titleSlideHeading").textContent = story.title || "제목 없는 사연";
+    document.getElementById("titleSlideMeta").textContent = "총 " + cuts.length + "컷" + (story.story_id ? " · " + story.story_id : "");
+    if (cuts.length) {
+      var titleBgImg = document.getElementById("titleSlideBgImg");
+      titleBgImg.src = M.bgAssetPath(cuts[0].bg_id);
+      titleBgImg.style.objectPosition = BG_CROP[cuts[0].bg_crop_id || "CROP_CENTER"].position;
+    }
+    document.getElementById("loading").hidden = true;
+    build();
+    render(null);
+  }).catch(function () {
+    document.getElementById("loading").textContent = "서버 연결 실패 — node server.js 로 실행했는지 확인하세요";
+  });
+})();
+</script>
+</body>
+</html>

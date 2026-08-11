@@ -1,0 +1,145 @@
+[
+  {
+    "cut_no": "#01",
+    "bg_id": "BG01",
+    "char_id": "CH03",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_CENTER",
+    "emo_id": "E04_ANGRY",
+    "tts_id": "VO_FEMALE_02",
+    "bubble_id": "BB03_NARRATION",
+    "dialogue": "오랜만에\n시어머니가 집에 오셨는데\n마침 시켜 먹으려던 \n배달 음식이 도착했다."
+  },
+  {
+    "cut_no": "#02",
+    "bg_id": "BG01",
+    "char_id": "CH03",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_LEFT",
+    "emo_id": "E00_DEFAULT",
+    "tts_id": "VO_FEMALE_02",
+    "bubble_id": "BB01_BASIC",
+    "dialogue": "이게 지금 밥상이니?  \n내 아들한테 이런 플라스틱 찌꺼기를 먹여?"
+  },
+  {
+    "cut_no": "#03",
+    "bg_id": "BG01",
+    "char_id": "CH02",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_RIGHT",
+    "emo_id": "E01_BRIGHT",
+    "tts_id": "VO_FEMALE_01",
+    "bubble_id": "BB01_BASIC",
+    "dialogue": "어머니, 그 귀한 아드님이\n방금 본인 카드로 결제한 거예요. \n"
+  },
+  {
+    "cut_no": "#04",
+    "bg_id": "BG01",
+    "char_id": "CH02",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_RIGHT",
+    "emo_id": "E00_DEFAULT",
+    "tts_id": "VO_FEMALE_01",
+    "bubble_id": "BB01_BASIC",
+    "dialogue": "리뷰 이벤트로 치즈볼 받는다고\n엄청 좋아하던데요?"
+  },
+  {
+    "cut_no": "#05",
+    "bg_id": "BG01",
+    "char_id": "CH03",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_LEFT",
+    "emo_id": "E07_ABSURD",
+    "tts_id": "VO_FEMALE_02",
+    "bubble_id": "BB01_BASIC",
+    "dialogue": "나 때는 남편 퇴근 시간에 맞춰서 \n매일 갓 지은 솥밥을 대령했어! 아니아니아니아니"
+  },
+  {
+    "cut_no": "#06",
+    "bg_id": "BG01",
+    "char_id": "CH02",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_RIGHT",
+    "emo_id": "E01_BRIGHT",
+    "tts_id": "VO_FEMALE_01",
+    "bubble_id": "BB01_BASIC",
+    "dialogue": "어머니 세대엔 '밥 짓기'가\n아내의 최고 스펙이셨겠지만, \n저는 밖에서 제 능력으로 돈 벌어오느라 바쁘거든요."
+  },
+  {
+    "cut_no": "#07",
+    "bg_id": "BG01",
+    "char_id": "CH03",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_LEFT",
+    "emo_id": "E07_ABSURD",
+    "tts_id": "VO_FEMALE_02",
+    "bubble_id": "BB01_BASIC",
+    "dialogue": "뭐... 뭐? 스펙? 너 지금 나 무시하니??"
+  },
+  {
+    "cut_no": "#08",
+    "bg_id": "BG01",
+    "char_id": "CH02",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_RIGHT",
+    "emo_id": "E03_SMIRK",
+    "tts_id": "VO_FEMALE_01",
+    "bubble_id": "BB01_BASIC",
+    "dialogue": "무시가 아니라 팩트죠. \n어머니 희생 훌륭해요.\n근데 왜 그 빛나는 '희생'을 저한테까지 강요하세요?"
+  },
+  {
+    "cut_no": "#09",
+    "bg_id": "BG01",
+    "char_id": "CH03",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_CENTER",
+    "emo_id": "E08_EMBARRASSED",
+    "tts_id": "VO_FEMALE_02",
+    "bubble_id": "BB04_IMPACT",
+    "dialogue": "뭐?!!!!!!"
+  },
+  {
+    "cut_no": "#10",
+    "bg_id": "BG01",
+    "char_id": "CH03",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_LEFT",
+    "emo_id": "E08_EMBARRASSED",
+    "tts_id": "VO_FEMALE_02",
+    "bubble_id": "BB01_BASIC",
+    "dialogue": "너... 너 지금 말 다했니?"
+  },
+  {
+    "cut_no": "#11",
+    "bg_id": "BG01",
+    "char_id": "CH02",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_RIGHT",
+    "emo_id": "E08_EMBARRASSED",
+    "tts_id": "VO_FEMALE_01",
+    "bubble_id": "BB01_BASIC",
+    "dialogue": "어머니 화내시면 주름 생겨요. \n어서 드세요. \n아드님이 특별히 어머니 오셨다고 '특대' 사이즈로 시켰으니까."
+  },
+  {
+    "cut_no": "#12",
+    "bg_id": "BG01",
+    "char_id": "CH03",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_CENTER",
+    "emo_id": "E08_EMBARRASSED",
+    "tts_id": "VO_FEMALE_02",
+    "bubble_id": "BB04_IMPACT",
+    "dialogue": "쾅!!!!!"
+  },
+  {
+    "cut_no": "#13",
+    "bg_id": "BG01",
+    "char_id": "CH02",
+    "angle_id": "ANGLE_FIXED",
+    "bg_crop_id": "CROP_CENTER",
+    "emo_id": "E00_DEFAULT",
+    "tts_id": "VO_FEMALE_01",
+    "bubble_id": "BB03_NARRATION",
+    "dialogue": "어머님은 얼굴이 빨개져서\n문을 쾅 닫고 집에 가셨어요.\n그 뒤로는 먹는 거 가지고 한마디도 안 하세요.\n"
+  }
+]
